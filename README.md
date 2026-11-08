@@ -99,7 +99,7 @@ If the user begins speaking while the AI is talking:
 2. Create and activate a virtual environment:
    ```bash
    python -m venv .venv
-   source .venv/bin/activate  # On Windows: .venv\Scriptsctivate.bat
+   source .venv/bin/activate  # On Windows: .venv\Scripts\activate.bat
    ```
 3. Install dependencies:
    ```bash

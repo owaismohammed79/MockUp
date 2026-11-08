@@ -63,6 +63,7 @@ const ResumeUpload: React.FC = () => {
 
       setUploadSuccess(true)
       console.log('Upload successful. Data:', result.data.text);
+      console.log("session id", result.data)
       navigate(`/interviews/${result.data.sessionId}`)
       
     } catch (error) {
