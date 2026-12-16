@@ -13,6 +13,9 @@ logger = logging.getLogger(__name__)
 
 async def run_ai_turn(websocket: WebSocket, session: InterviewSession, purpose: str):
     tts_queue: asyncio.Queue[str | None] = asyncio.Queue()
+    start_time = 0.0
+    first_token_time: float | None = None
+    first_audio_time: float | None = None
 
     async def tts_consumer():
         try:
@@ -21,6 +24,9 @@ async def run_ai_turn(websocket: WebSocket, session: InterviewSession, purpose: 
                 if sentence is None:
                     break
                 await synthesize_and_send(sentence, websocket)
+                if first_audio_time is None:
+                    first_audio_time = time.perf_counter()
+                    print(f"time to first audio: {first_audio_time - start_time:.3f}s")
                 tts_queue.task_done()
         except asyncio.CancelledError:
             raise
@@ -36,14 +42,19 @@ async def run_ai_turn(websocket: WebSocket, session: InterviewSession, purpose: 
             history.append({"role": "user", "content": "Begin the interview now."})
 
         buffer = ""
+        start_time = time.perf_counter()
         async for token in stream_ai_response(system_prompt(session, purpose), history):
+            if first_token_time is None:
+                first_token_time = time.perf_counter()
+                print(f"time to first token: {first_token_time - start_time:.3f}s")
             spoken += token
             await websocket.send_json({"type": "llm_text", "text": token})
             buffer += token
             if any(p in buffer for p in [".", "?", "!"]):
                 await tts_queue.put(buffer)
                 buffer = ""
-
+        end_time = time.perf_counter()
+        print(f"total token completion: {end_time - start_time:.3f}s")
         if buffer.strip():
             await tts_queue.put(buffer)
 
